@@ -1,0 +1,842 @@
+{
+  "name": "Ishi_linkedin-post-with-feedback",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        368
+      ],
+      "id": "c8e6bb3d-d510-42c9-8212-f6bc171756ca",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://www.technologyreview.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        368
+      ],
+      "id": "3811aca7-dce1-4c9d-9ef0-873deaa353cf",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5321485-5348-4ca3-83af-3daf61b150d0",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "705a2b08-41fa-4764-b533-c855249eac53",
+              "name": "link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "b56b4d7d-9b6d-468f-a8c6-2ba9f2b13414",
+              "name": "contentSnippet",
+              "value": "={{ $json.contentSnippet }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        816,
+        368
+      ],
+      "id": "5e234d58-b7d8-4440-a416-8f0bb4568ca2",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "news",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        368
+      ],
+      "id": "21f561dd-db5f-4347-8d1b-4179600aff2c",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=I am creating daily LinkedIn posts about cutting-edge AI developments. Help me pick one highly technical article focusing on advanced AI, GenAI, or LLM topics. Prioritize in-depth technical content over generic AI announcements.\nFocus areas:\n\nNovel AI architectures and methodologies\nAdvanced reasoning systems and cognitive capabilities\nSpecific technical breakthroughs from leading AI companies (OpenAI, Anthropic, Mistral, Google DeepMind, etc.)\nSpecialized AI agents (coding, research, multimodal)\nTechnical deep-dives into model capabilities and limitations\nEmerging AI safety and alignment research\nPerformance benchmarks and evaluation methodologies\n\nExamples of good topics:\n\n\"OpenAI's o1 reasoning model architecture analysis\"\n\"Anthropic's Constitutional AI implementation details\"\n\"Advanced retrieval-augmented generation techniques\"\n\"Multi-agent system coordination mechanisms\"\n\"Technical analysis of latest coding agents\"\n\"LLM fine-tuning methodologies for specific domains\"\n\nAvoid:\n\nGeneric \"AI is transformative\" articles\nBasic introductions to AI concepts\nSurface-level company announcements\nGeneral AI adoption stories\n\nReturn one specific technical article that would engage an audience of AI practitioners, researchers, and technical professionals.\nMake sure the article is from the list given\n```\n{{ JSON.stringify($json.news) }}\n```",
+        "hasOutputParser": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        368
+      ],
+      "id": "ac3201dd-fa1f-4f68-8c14-370e1ed249e7",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"articles\": [{\n      \"title\": \"\",\n      \"link\": \"\"\n    }]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        608
+      ],
+      "id": "43d304cb-6d5b-4989-92fa-926b17a19a67",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.articles",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        592,
+        816
+      ],
+      "id": "f3a7a05a-952f-4639-8b8e-3855f6d29efe",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.link }}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        816,
+        816
+      ],
+      "id": "db506910-9e9d-43f3-addb-217bca433942",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "title",
+              "cssSelector": "title[data-react-helmet=\"true\"]"
+            },
+            {
+              "key": "body",
+              "cssSelector": "main",
+              "returnArray": true
+            },
+            {
+              "key": "meta",
+              "cssSelector": "meta[name=\"description\"]",
+              "returnValue": "attribute",
+              "returnArray": true
+            },
+            {
+              "key": "link",
+              "cssSelector": "meta[property=\"og:url\"]",
+              "returnValue": "attribute"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        816
+      ],
+      "id": "e59f003f-a7c1-4ea0-8a07-e40871d23395",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "article",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        816
+      ],
+      "id": "11d4824d-3dc4-4e20-992b-b54afb90096d",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a LinkedIn post using the article below, targeted specifically at AI developers and practitioners who are already well-versed in the field.\n<instructions>\n- Start with a compelling 2-3 sentence hook that immediately highlights the technical significance and relevance to AI developers\n- Use the article title as your main topic focus\n- Write for an audience of experienced AI professionals - assume deep technical knowledge\n- Avoid generic AI hype language or introductory explanations\n- Use plain text formatting only (no markdown, bold, or headers)\n- Structure the post as follows:\n  1. Hook (2-3 sentences explaining why this matters for AI developers)\n  2. Key technical insights from the article\n  3. Developer implications (why this is important for their work)\n  4. Article link\n- Use bullet points where appropriate for clarity\n- Focus on actionable insights, technical details, and practical implications\n- Keep the tone professional but engaging\n- Highlight specific technical aspects that would impact development workflows, model performance, or implementation strategies\n</instructions>\n\n<articles>\n{{ JSON.stringify($json.article) }}\n</articles>"
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        832,
+        1280
+      ],
+      "id": "877078dc-b772-4fc1-9410-df68ab5046be",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Rewrite the following linkedin post to match the style of the example post.\nMake sure to keep it as plain text.\n\n<ExamplePost>\n{{ $('Writing style').item.json.your_style }}\n</ExamplePost>\n\n<Article>\n{{ $json.text }}\n</Article>"
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1200,
+        1280
+      ],
+      "id": "9173bd4e-cf50-49a5-b9e7-8ed9da5aa9ab",
+      "name": "Basic LLM Chain2"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "your_email@example.com",  //replace
+        "subject": "[action required] LinkedIn post approval is needed",
+        "message": "={{ $json.linkedin_post }}",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Do you approve the post?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "yes"
+                  },
+                  {
+                    "option": "no - I'll add my change requests below"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Change requests",
+              "fieldType": "textarea",
+              "placeholder": "Add your change requests here"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        1760
+      ],
+      "id": "8b42ce09-09a3-450e-93dc-7689c3d259c9",
+      "name": "Gmail",
+      "webhookId": "1b16f0aa-aa5f-431f-8e85-247f4e981d6c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2E4rAuH5O8zd3QwJ",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "298e856c-87fa-4751-a235-eabed33f0f43",
+              "leftValue": "={{ $json.data['Do you approve the post?'] }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        1760
+      ],
+      "id": "567f8eca-d80d-433e-9d96-c5c94286fea5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Apply the modification requests on the following LinkedIn post. Besides applying the reqested modifications, return the same linkedin post.\n\nLinkedIn post:\n```\n{{ $('Edit Fields1').item.json.linkedin_post }}\n```\n\nChange requests:\n{{ $json.data['Change requests'] }}",
+        "hasOutputParser": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1328,
+        2128
+      ],
+      "id": "89778b2f-e2f8-4f06-af68-4af9d7f4f20d",
+      "name": "Basic LLM Chain3"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"modified_post\": \"\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        2368
+      ],
+      "id": "fe5d9e24-39c7-4bcb-ac54-db22baa89aa4",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a593cd1a-0603-4b52-9d1f-2f2f717651ff",
+              "name": "linkedin_post",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1168,
+        1760
+      ],
+      "id": "2a155750-a1d5-4c0a-af2d-c605d7105f68",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f2075dc4-d6b0-46d9-aad8-247c054432ec",
+              "name": "text",
+              "value": "={{ $json.output.modified_post }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1712,
+        2128
+      ],
+      "id": "80f7cefe-825f-425f-8193-c74acfdcd087",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "person": "F_0mve6gG0",
+        "text": "={{ $('Edit Fields1').item.json.linkedin_post }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        1744
+      ],
+      "id": "5fb047c0-4d27-4882-987d-767db4daa178",
+      "name": "LinkedIn",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "AM3ZAyqkrmNdej0B",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        1776
+      ],
+      "id": "30471b80-b1b6-43f1-b2b4-b4af681c5133",
+      "name": "gpt-4o",
+      "credentials": {
+        "openAiApi": {
+          "id": "wTbF0fUrg0TW1pPL",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        1760
+      ],
+      "id": "364bb773-df45-4003-b877-57de31656c9c",
+      "name": "gpt-4o-mini",
+      "credentials": {
+        "openAiApi": {
+          "id": "wTbF0fUrg0TW1pPL",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Gather news articles",
+        "height": 80,
+        "width": 920
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        592,
+        240
+      ],
+      "id": "2b9ae101-1beb-4a63-918b-3571274d3832",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3474133c-bf58-4e48-aa50-bcebd919dc5b",
+              "name": "your_style",
+              "value": "=I’ve spent the last few weeks exploring the \"Agentic Frontier\"—specifically how to move beyond simple automation into true autonomous workflows using n8n.\n\nMost people think AI agents are about replacing the human. I’m realizing it’s actually about augmenting the architect. I built an AI agent to scout industry shifts (via RSS), analyze them through a data engineering lens, and draft perspectives. But I kept a \"Human-in-the-Loop\" (HITL) trigger via Gmail for a reason: Algorithms can summarize, but they can't provide judgment.\n\nWhat I’ve learned building this:\n🔹 The Integration Logic: It’s not just about the LLM; it’s about the plumbing. Connecting OpenAI, Gmail, and LinkedIn via n8n requires more focus on \"data flow\" than \"prompt engineering.\"\n🔹 Responsibility by Design: By keeping an approval step, I ensure that the \"Agentic\" output still aligns with professional ethics and technical accuracy.\n🔹 The \"So What\": Efficiency is a liability if it’s not grounded in human wisdom.\n\nFull transparency: This post itself was researched and drafted by the very agent I’m describing. I reviewed it, tweaked the \"voice,\" and hit publish.\n\nWe’re moving from \"coding the solution\" to \"curating the intelligence.\" That’s the real shift for practitioners in 2026.\n\nCheck out the workflow here: [Link]",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        176,
+        368
+      ],
+      "id": "0b49f7cf-2552-41bc-9ccd-2edab8133777",
+      "name": "Writing style"
+    },
+    {
+      "parameters": {
+        "content": "# Edit your writing style",
+        "height": 340,
+        "width": 190,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        128,
+        176
+      ],
+      "id": "1bacb8ad-b70f-4373-98d5-2bd8e2f70feb",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "# Download article content",
+        "height": 80,
+        "width": 760
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        592,
+        704
+      ],
+      "id": "12c037bb-ec01-4fad-a166-1f5d5361ba80",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "# Create LinkedIn post content",
+        "height": 80,
+        "width": 620
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        1168
+      ],
+      "id": "9a512d52-9c76-477b-872d-49b92ebe65de",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# Approval process",
+        "height": 80,
+        "width": 640
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        1648
+      ],
+      "id": "702e147e-1574-4786-9e58-a795616b8949",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "# Edit the post",
+        "height": 80,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        2000
+      ],
+      "id": "0e8cc67f-cc57-41df-b964-263ecb0aae30",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "# Post to LinkedIn",
+        "height": 260,
+        "width": 320,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2256,
+        1664
+      ],
+      "id": "e6918084-1b96-454a-8659-c17c98d18d09",
+      "name": "Sticky Note6"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Writing style",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain3",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain3": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gpt-4o": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain2",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Basic LLM Chain3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gpt-4o-mini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writing style": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d20defe9-a0de-452f-a5c9-26558dd4125c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5fc5b3c50735ab858f13c4178a5835599b75455d88fb7e6d0d3bd62086e78401"
+  },
+  "id": "eEZNYoLu066SAJmE",
+  "tags": []
+}
